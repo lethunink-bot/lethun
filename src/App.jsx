@@ -103,7 +103,7 @@ export default function App() {
         <div>
           <div className="logo-mark big" />
           <h1>Back soon</h1>
-          <p className="muted">Lethun is closed for a short update. Your books are safe. Please try again a little later.</p>
+          <p className="muted">Lethun Ink is closed for a short update. Your books are safe. Please try again a little later.</p>
         </div>
       </div>
     );
@@ -133,7 +133,7 @@ export default function App() {
           <button aria-label="Hide this message" onClick={() => setHideNote(site.announcement)}>✕</button>
         </div>
       )}
-      {site.maintenance && user.admin && <div className="site-banner">Maintenance is on: only admins can use Lethun right now.</div>}
+      {site.maintenance && user.admin && <div className="site-banner">Maintenance is on: only admins can use Lethun Ink right now.</div>}
       {page}
       {toast && (
         <div className="toast" role="status" key={toast.id} onClick={() => setToast(null)}>

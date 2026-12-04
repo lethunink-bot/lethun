@@ -1,4 +1,4 @@
-// Lethun on Cloudflare: one Worker serves the app (static files) and the /api routes.
+// Lethun Ink on Cloudflare: one Worker serves the app (static files) and the /api routes.
 import { setBucket, get, put } from '../api/blob.js';
 import * as auth from '../api/auth.js';
 import * as books from '../api/books.js';
@@ -18,7 +18,7 @@ import { getUser, loadUser, loadSettings, updateJSON, userPath, isOwner, clearCo
 const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health, admin, contact };
 const SETTINGS = ['AUTH_SECRET', 'TEAM_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'CLAUDE_MODEL'];
 
-/* The key that signs sign-in sessions. If no AUTH_SECRET setting is given, Lethun makes a random
+/* The key that signs sign-in sessions. If no AUTH_SECRET setting is given, Lethun Ink makes a random
    one the first time it runs and keeps it in its own database, which only this Worker can read. */
 let key = null;
 async function signingKey() {
@@ -55,9 +55,9 @@ async function gate(request, ctx) {
   if (!s) return null;
   const u = await remembered('u:' + s.uid, () => loadUser(s.uid));
   if (!u) return json({ error: 'Please sign in again' }, 401, { 'set-cookie': clearCookie() });
-  if (u.suspended && !isOwner(u)) return json({ error: 'Your account has been paused. Please contact Lethun.' }, 403);
+  if (u.suspended && !isOwner(u)) return json({ error: 'Your account has been paused. Please contact Lethun Ink.' }, 403);
   const st = await remembered('settings', loadSettings);
-  if (st.maintenance && !u.admin) return json({ error: 'Lethun is closed for a short update. Please try again soon.' }, 503);
+  if (st.maintenance && !u.admin) return json({ error: 'Lethun Ink is closed for a short update. Please try again soon.' }, 503);
   if (!u.lastSeen || Date.now() - u.lastSeen > 3600 * 1000) {
     u.lastSeen = Date.now();
     ctx.waitUntil(updateJSON(userPath(u.id), null, (x) => { x.lastSeen = Date.now(); }).catch(() => {}));

@@ -23,7 +23,7 @@ const when = (t) => (t ? timeAgo(t) : 'Never');
 const date = (t) => (t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 const EVENT_NAMES = {
-  signup: 'Joined Lethun',
+  signup: 'Joined Lethun Ink',
   signin: 'Signed in',
   book_created: 'Started a book',
   book_deleted: 'Deleted a book',
@@ -92,7 +92,7 @@ export default function Admin({ tab = 'overview' }) {
 
   if (!user.admin) {
     return (
-      <div className="page"><TopBar /><main className="admin"><p>This page is only for Lethun admins.</p></main></div>
+      <div className="page"><TopBar /><main className="admin"><p>This page is only for Lethun Ink admins.</p></main></div>
     );
   }
 
@@ -242,8 +242,8 @@ function InviteBox({ d, act, busy }) {
   const [role, setRole] = useState('writer');
   const [sent, setSent] = useState(null);
   const message = (to, r) => {
-    const subject = 'You\u2019re invited to Lethun';
-    const body = `Hi,\n\nI\u2019d like you to join Lethun${r === 'admin' ? ' as an admin' : ''}, a studio for writing and publishing books in English, Dhivehi and Arabic.\n\nOpen https://app.lethun.ink and tap \u201cContinue with Google\u201d using this email address (${to}). Your account will be ready.\n\nSee you there!`;
+    const subject = 'You\u2019re invited to Lethun Ink';
+    const body = `Hi,\n\nI\u2019d like you to join Lethun Ink${r === 'admin' ? ' as an admin' : ''}, a studio for writing and publishing books in English, Dhivehi and Arabic.\n\nOpen https://app.lethun.ink and tap \u201cContinue with Google\u201d using this email address (${to}). Your account will be ready.\n\nSee you there!`;
     return { subject, body, mailto: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` };
   };
   const send = async (e) => {
@@ -459,7 +459,7 @@ function Messages({ d, act, busy }) {
             </div>
             <p className="msg-body" dir="auto">{txt(m.body)}</p>
             <div className="row wrap gap-s">
-              <a className="btn ghost small" href={`mailto:${txt(m.email)}?subject=${encodeURIComponent('Re: your message to Lethun')}&body=${encodeURIComponent(`\n\n> ${txt(m.body).split('\n').join('\n> ')}`)}`}>Reply by email</a>
+              <a className="btn ghost small" href={`mailto:${txt(m.email)}?subject=${encodeURIComponent('Re: your message to Lethun Ink')}&body=${encodeURIComponent(`\n\n> ${txt(m.body).split('\n').join('\n> ')}`)}`}>Reply by email</a>
               <button className="ghost small" disabled={!!busy} onClick={() => act('m' + m.id, 'message', { id: m.id, status: m.status === 'done' ? 'new' : 'done' })}>
                 {m.status === 'done' ? 'Mark as new' : 'Mark as done'}
               </button>
@@ -495,7 +495,7 @@ function Settings({ d, act, busy }) {
       <section className="panel">
         <h2>Maintenance</h2>
         <p className="muted">Closes the app for everyone except admins, for example while you fix something. People see a short "back soon" message.</p>
-        <Toggle on={s.maintenance} disabled={!!busy} danger label={s.maintenance ? 'Closed for maintenance' : 'Open'} onChange={(v) => act('mn', 'settings', { maintenance: v }, v ? 'Close Lethun for everyone except admins?' : null)} />
+        <Toggle on={s.maintenance} disabled={!!busy} danger label={s.maintenance ? 'Closed for maintenance' : 'Open'} onChange={(v) => act('mn', 'settings', { maintenance: v }, v ? 'Close Lethun Ink for everyone except admins?' : null)} />
       </section>
       <section className="panel">
         <h2>Shortcuts</h2>

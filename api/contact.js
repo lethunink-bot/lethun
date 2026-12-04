@@ -1,6 +1,6 @@
 import { json, body, getUser, loadUser, cleanEmail, validEmail, messagesDb, logEvent } from './_lib.js';
 
-// POST {name, email, topic, message, website}  -> a message for the Lethun team
+// POST {name, email, topic, message, website}  -> a message for the Lethun Ink team
 // Used by the contact form on lethun.ink and by "Help & feedback" inside the app.
 // "website" is a hidden field people never fill in; bots usually do.
 const TOPICS = ['question', 'problem', 'idea', 'account', 'other'];

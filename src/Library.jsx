@@ -47,7 +47,7 @@ export default function Library() {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!data || (!data.chapters && !data.pages)) throw new Error('This is not a Lethun backup file.');
+      if (!data || (!data.chapters && !data.pages)) throw new Error('This is not a Lethun Ink backup file.');
       const { id, createdAt, updatedAt, ...rest } = data;
       const r = await api.createBook({ ...rest, title: (rest.title || 'Imported book') + ' (imported)' });
       toast('Backup imported.');

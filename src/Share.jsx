@@ -23,7 +23,7 @@ export default function ShareModal({ id, title, onClose }) {
       setS(r.sharing);
       setNote(
         r.result === 'added'
-          ? `${email} already has a Lethun account. The book is now in their library.`
+          ? `${email} already has a Lethun Ink account. The book is now in their library.`
           : `${email} doesn't have an account yet. Let them know to sign up at ${window.location.origin} with this email, and the book will be waiting for them.`
       );
       setEmail('');

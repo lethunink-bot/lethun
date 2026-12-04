@@ -31,11 +31,11 @@ const STEPS = [
 ];
 
 const FAQ = [
-  ['Is Lethun free?', 'Yes. Writing, sharing and downloading your books is free.'],
-  ['Who can see my books?', 'Only you and the people you share a book with. Your books are confidential: not even Lethun admins can open them.'],
+  ['Is Lethun Ink free?', 'Yes. Writing, sharing and downloading your books is free.'],
+  ['Who can see my books?', 'Only you and the people you share a book with. Your books are confidential: not even Lethun Ink admins can open them.'],
   ['Which languages can I write in?', 'English, Dhivehi (Thaana) and Arabic, and you can mix them in one book. Dhivehi and Arabic run right to left automatically.'],
-  ['Can I print my book?', 'Yes. Lethun makes print-ready PDF files for the inside pages and the cover, sized for common book formats, which you can send to any printer. You can also download an EPUB ebook or a Word file.'],
-  ['Do I need to install anything?', 'No. Lethun works in the browser on your computer, tablet or phone.'],
+  ['Can I print my book?', 'Yes. Lethun Ink makes print-ready PDF files for the inside pages and the cover, sized for common book formats, which you can send to any printer. You can also download an EPUB ebook or a Word file.'],
+  ['Do I need to install anything?', 'No. Lethun Ink works in the browser on your computer, tablet or phone.'],
   ['How do I write with someone else?', 'Open your book, tap Share and enter their email. When they sign in with that email, the book is waiting in their library.'],
 ];
 
@@ -91,7 +91,7 @@ export default function Landing() {
       <header className="lx-nav">
         <a className="lx-brand" href="/">
           <span className="logo-mark" />
-          <span>Lethun</span>
+          <span>Lethun Ink</span>
         </a>
         <nav>
           <a className="lx-navlink" href="#features" onClick={jump('features')}>Features</a>
@@ -175,14 +175,14 @@ export default function Landing() {
 
         <section className="lx-made">
           <h2>Made in the Maldives</h2>
-          <p>Lethun was built by a Maldivian children&rsquo;s author who wanted one place to write in Dhivehi and English and get her books ready for print.</p>
+          <p>Lethun Ink was built by a Maldivian children&rsquo;s author who wanted one place to write in Dhivehi and English and get her books ready for print.</p>
           <a className="lx-btn gold" href={app}>Start your book</a>
         </section>
 
         <section className="lx-section lx-contact" id="contact">
           <div>
             <h2 className="lx-h2">Get in touch</h2>
-            <p className="lx-sub">Questions, problems, ideas for new features, or interested in using Lethun for your school or publishing house? Send us a message.</p>
+            <p className="lx-sub">Questions, problems, ideas for new features, or interested in using Lethun Ink for your school or publishing house? Send us a message.</p>
           </div>
           <ContactForm />
         </section>
@@ -191,7 +191,7 @@ export default function Landing() {
       <footer className="lx-footer">
         <div className="lx-footer-in">
           <div>
-            <a className="lx-brand" href="/"><span className="logo-mark" /><span>Lethun</span></a>
+            <a className="lx-brand" href="/"><span className="logo-mark" /><span>Lethun Ink</span></a>
             <p>A book studio for writers, made in the Maldives.</p>
           </div>
           <nav aria-label="Footer">
@@ -205,7 +205,7 @@ export default function Landing() {
             <a href={app}>Log in</a>
           </nav>
         </div>
-        <p className="lx-copy">&copy; {new Date().getFullYear()} Lethun. All rights reserved.</p>
+        <p className="lx-copy">&copy; {new Date().getFullYear()} Lethun Ink. All rights reserved.</p>
       </footer>
     </div>
   );

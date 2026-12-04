@@ -15,7 +15,7 @@ export default function TopBar({ children, left }) {
     <header className="topbar">
       <a href="#/" className="brand-link" title="Library">
         <span className="logo-mark" />
-        <span className="brand-name">Lethun</span>
+        <span className="brand-name">Lethun Ink</span>
       </a>
       {left}
       <div className="grow">{children}</div>
