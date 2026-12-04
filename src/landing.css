@@ -15,7 +15,7 @@
 .lx { min-height: 100vh; display: flex; flex-direction: column; }
 .lx-nav { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem clamp(1.25rem, 5vw, 3rem); max-width: 1120px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .lx-nav nav { display: flex; align-items: center; gap: 1.2rem; }
-.lx-brand { display: flex; align-items: center; gap: .55rem; font-weight: 600; font-size: 1.1rem; }
+.lx-brand { display: flex; align-items: center; gap: .55rem; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.15rem; }
 .lx .lx-login { color: var(--soft); }
 .lx .lx-login:hover { color: var(--ink); }
 
