@@ -1,91 +1,78 @@
 import { onLandingHost, APP_URL } from './App.jsx';
 import './landing.css';
 
-const FEATURES = [
-  ['Plan', 'Outline chapters, track status and word goals, and keep characters and places on a story board.'],
-  ['Write', 'A calm, distraction-free editor with focus mode, side-by-side chapters and notes beside your text.'],
-  ['Picture books', 'Lay out page-by-page spreads with your illustrations, and see exactly how each page will print.'],
-  ['Dhivehi & Arabic', 'Right-to-left writing that just works, with Thaana and Arabic fonts built in, mixed freely with English.'],
-  ['Write together', 'Invite co-writers and editors by email. Comment, suggest changes and see who is working where.'],
-  ['Publish', 'Export print-ready PDFs with covers and spines, EPUB ebooks and Word files when your book is done.'],
-  ['Check your English', 'A free grammar and spelling checker for English and Arabic, right inside the editor.'],
-  ['Never lose a word', 'Every change is saved, with a full version history you can go back to at any time.'],
+// "Book" in the three languages Lethun writes in, each set in its own direction.
+export function BookWords({ small = false }) {
+  return (
+    <div className={'lx-words' + (small ? ' small' : '')} aria-hidden="true">
+      <span className="lx-word en" lang="en" dir="ltr">Book</span>
+      <span className="lx-word dv" lang="dv" dir="rtl">ފޮތް</span>
+      <span className="lx-word ar" lang="ar" dir="rtl">كتاب</span>
+    </div>
+  );
+}
+
+const CONTENTS = [
+  ['Plan', 'Outline chapters, set word goals and keep characters and places on a story board.'],
+  ['Write', 'A quiet editor with focus mode, notes beside your text and chapters side by side.'],
+  ['Picture books', 'Lay out spreads with your illustrations and see each page as it will print.'],
+  ['Dhivehi and Arabic', 'Right-to-left text that behaves, with Thaana and Arabic fonts built in and English mixed in freely.'],
+  ['Write together', 'Invite co-writers and editors by email, then comment and suggest changes in the same book.'],
+  ['Check your English', 'Free grammar and spelling checks for English and Arabic, inside the editor.'],
+  ['Every version kept', 'Each change is saved, and you can go back to any earlier version.'],
+  ['Publish', 'Download print-ready PDFs with cover and spine, EPUB ebooks and Word files.'],
 ];
 
 const STEPS = [
-  ['Start a book', 'Pick a chapter book or a picture book, its language and its page size.'],
-  ['Write and shape it', 'Plan, write, comment and revise, on your own or with your team.'],
-  ['Send it to print', 'Download the interior and cover files your printer needs, or an ebook.'],
+  ['Start a book', 'Choose a chapter book or a picture book, its language and its page size.'],
+  ['Write and shape it', 'Plan, write and revise, on your own or with the people you invite.'],
+  ['Send it to print', 'Download the interior and cover files your printer asks for, or an ebook.'],
 ];
 
 export default function Landing() {
   const app = onLandingHost() ? APP_URL + '/#/' : '#/';
+  const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
   return (
     <div className="lx">
-      <header className="lx-nav">
-        <a className="lx-brand" href="/">
-          <span className="logo-mark" />
-          <span>Lethun</span>
-        </a>
-        <nav>
-          <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
-          <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it works</a>
-          <a href={app}>Log in</a>
-          <a className="lx-btn" href={app}>Start writing</a>
+      <header className="lx-hero">
+        <nav className="lx-nav">
+          <a className="lx-brand" href="/">
+            <span className="logo-mark" />
+            <span>Lethun</span>
+          </a>
+          <div className="lx-nav-links">
+            <a href="#contents" onClick={jump('contents')}>What&rsquo;s inside</a>
+            <a href={app}>Log in</a>
+            <a className="lx-btn gold" href={app}>Start a book</a>
+          </div>
         </nav>
+
+        <BookWords />
+
+        <div className="lx-hero-foot">
+          <h1>One studio for writing books in English, <span lang="dv" dir="rtl">ދިވެހި</span> and <span lang="ar" dir="rtl">العربية</span>.</h1>
+          <div className="lx-hero-cta">
+            <a className="lx-btn gold big" href={app}>Start your first book</a>
+            <p>Free. Sign in with Google.</p>
+          </div>
+        </div>
       </header>
 
       <main>
-        <section className="lx-hero">
-          <div className="lx-hero-text">
-            <p className="lx-eyebrow">A book studio for writers</p>
-            <h1>Write your book.<br />Then make it real.</h1>
-            <p className="lx-lead">
-              Plan, write, design and publish chapter books and picture books in English,{' '}
-              <span lang="dv" dir="rtl">ދިވެހި</span> and <span lang="ar" dir="rtl">العربية</span>, on your own or with your team.
-            </p>
-            <div className="lx-ctas">
-              <a className="lx-btn big" href={app}>Create your free account</a>
-              <a className="lx-link" href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>See what it does &rarr;</a>
-            </div>
-          </div>
-          <div className="lx-hero-art" aria-hidden="true">
-            <div className="lx-book back"><span>Chapter One</span></div>
-            <div className="lx-page">
-              <div className="lx-page-title">The Garden Adventure</div>
-              <div className="lx-line w90" />
-              <div className="lx-line w75" />
-              <div className="lx-line w85" />
-              <div className="lx-page-dv" dir="rtl">ބަގީޗާގައި ކުޑަ ދޫނި ލަވައެއް ކިޔައިފި.</div>
-              <div className="lx-line w60" />
-              <div className="lx-line w80" />
-              <div className="lx-chip">✓ Saved</div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lx-strip">
-          <span>Right-to-left done right</span>
-          <span>Print-ready PDFs</span>
-          <span>EPUB ebooks</span>
-          <span>Word files</span>
-          <span>Works on phone and computer</span>
-        </section>
-
-        <section className="lx-section" id="features">
-          <h2>Everything a book needs, in one place</h2>
-          <div className="lx-grid">
-            {FEATURES.map(([t, d]) => (
-              <div className="lx-card" key={t}>
-                <h3>{t}</h3>
+        <section className="lx-contents" id="contents">
+          <h2>Contents</h2>
+          <ol>
+            {CONTENTS.map(([t, d]) => (
+              <li key={t}>
+                <h3><span>{t}</span></h3>
                 <p>{d}</p>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        <section className="lx-section lx-how" id="how">
-          <h2>How it works</h2>
+        <section className="lx-steps-wrap">
+          <h2>From first line to printed copy</h2>
           <ol className="lx-steps">
             {STEPS.map(([t, d], i) => (
               <li key={t}>
@@ -97,16 +84,13 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section className="lx-band">
+        <section className="lx-made">
+          <p className="lx-made-dv" lang="dv" dir="rtl">ބަގީޗާގައި ކުޑަ ދޫނި ލަވައެއް ކިޔައިފި.</p>
           <div>
-            <h2>Made in the Maldives, for writers everywhere</h2>
-            <p>Lethun was built by a Maldivian children&rsquo;s author who wanted one place to write in Dhivehi and English and get books ready for print.</p>
+            <h2>Made in the Maldives</h2>
+            <p>Lethun was built by a Maldivian children&rsquo;s author who wanted one place to write in Dhivehi and English and get her books ready for the printer.</p>
+            <a className="lx-btn" href={app}>Start writing</a>
           </div>
-        </section>
-
-        <section className="lx-final">
-          <h2>Your next book starts here</h2>
-          <a className="lx-btn big" href={app}>Start writing</a>
         </section>
       </main>
 
