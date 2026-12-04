@@ -2,7 +2,7 @@
 
 A book studio for writers: plan, write, design and publish chapter books and picture books in English, Dhivehi and Arabic.
 
-Runs on Cloudflare Workers: the React app (built with Vite) is served as static assets, and `worker/index.js` handles `/api/*`, storing everything in the R2 bucket `lethun-data`.
+Runs on Cloudflare Workers: the React app (built with Vite) is served as static assets, and `worker/index.js` handles `/api/*`, storing everything in the D1 database `lethun-db` (created automatically on the first deploy).
 
 ## Settings (Cloudflare secrets)
 

@@ -1,6 +1,8 @@
-// One-time copy of every stored file from the old Vercel site into Cloudflare R2.
+// One-time copy of every stored file from the old Vercel site into Lethun's Cloudflare database.
 // Open /api/migrate?secret=... in a browser; it copies page by page and shows progress.
 // After it reports "done", /api/migrate?secret=...&lock=1 switches it off for good.
+import { put, get } from '../api/blob.js';
+
 const SOURCE = 'https://qalam-books.vercel.app/api/export';
 const SKIP = /^(presence|health)\//;
 
@@ -10,11 +12,11 @@ const json = (data, status = 200) =>
 export async function migrate(request, env) {
   const url = new URL(request.url);
   const secret = url.searchParams.get('secret') || '';
-  if (await env.BUCKET.head('migration-done.json')) return json({ error: 'The copy is finished and switched off.' }, 410);
+  if (await get('migration-done.json')) return json({ error: 'The copy is finished and switched off.' }, 410);
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(secret)) return json({ error: 'Missing secret' }, 400);
 
   if (url.searchParams.get('lock') === '1') {
-    await env.BUCKET.put('migration-done.json', JSON.stringify({ at: Date.now() }));
+    await put('migration-done.json', JSON.stringify({ at: Date.now() }), { contentType: 'application/json' });
     return json({ ok: true, locked: true });
   }
 
@@ -34,7 +36,7 @@ export async function migrate(request, env) {
       failed.push(f.pathname);
       continue;
     }
-    await env.BUCKET.put(f.pathname, await r.arrayBuffer(), { httpMetadata: { contentType: f.contentType || r.headers.get('content-type') || 'application/octet-stream' } });
+    await put(f.pathname, await r.arrayBuffer(), { contentType: f.contentType || r.headers.get('content-type') || 'application/octet-stream' });
     copied++;
   }
   return json({ copied, failed, next: page.next || null });

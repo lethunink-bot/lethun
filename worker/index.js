@@ -25,7 +25,7 @@ export default {
 
     // Hand the settings (secrets) and the storage to the shared API code
     for (const k of SETTINGS) if (typeof env[k] === 'string') process.env[k] = env[k];
-    setBucket(env.BUCKET);
+    setBucket(env.DB);
     if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) {
       return json({ error: 'Lethun is not set up yet: AUTH_SECRET is missing' }, 503);
     }
