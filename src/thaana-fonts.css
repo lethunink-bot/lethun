@@ -58,4 +58,4 @@
   font-display: swap;
   src: url('/fonts/Haluvidhaa_Regular.woff2') format('woff2');
 }
-:root { --fallback-fonts: 'Faruma', 'Noto Sans Thaana', 'Noto Naskh Arabic', 'Inter', system-ui, sans-serif; }
+:root { --fallback-fonts: 'MV Utheemu', 'Faruma', 'Noto Sans Thaana', 'Noto Naskh Arabic', 'Inter', system-ui, sans-serif; }

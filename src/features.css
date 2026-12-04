@@ -79,7 +79,9 @@ div.write.with-split .sheet { padding-inline: clamp(1rem, 3vw, 2.5rem); }
   div.write.write { flex-direction: column; align-items: stretch; }
   div.write > .chapter-nav, div.write > .side-panel, div.write > .split-pane { flex: none; width: 100%; position: static; max-height: none; border: 0; border-top: 1px solid var(--line); }
   div.write > .side-panel { order: 3; }
-  .cover-layout { grid-template-columns: 1fr; }
+  .cover-layout { grid-template-columns: minmax(0, 1fr); }
 }
+.cover-layout > * { min-width: 0; }
+.scaled { max-width: 100%; overflow: hidden; }
 .write-bar > .muted { white-space: nowrap; }
 div.write.with-split .write-bar .hide-sm, div.write.with-split .write-bar .mini-progress { display: none; }

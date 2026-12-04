@@ -102,13 +102,13 @@ export default function BookShell({ id, view, sub }) {
             title={`Last saved by ${book.updatedBy || '—'} ${timeAgo(book.updatedAt)}. Click to save now (Ctrl+S).`}
           >
             <span className="dot" />
-            {STATUS_TEXT[status] || status}
+            <span className="save-text">{STATUS_TEXT[status] || status}</span>
           </button>
           <button className="ghost small hide-sm" onClick={() => setNaming(true)}>Save version</button>
           <button className="primary small" onClick={() => setSharing(true)}>Share</button>
         </div>
       </TopBar>
-      <nav className="tabs" aria-label="Book sections">
+      <nav className="tabs book-tabs" aria-label="Book sections">
         {tabs.map(([k, l]) => (
           <a key={k} href={`#/book/${id}/${k}`} className={current === k ? 'on' : ''}>{l}</a>
         ))}

@@ -94,7 +94,7 @@ export default function ImportModal({ onClose, onDone }) {
                   <div className="titles">
                     <span className="pill">Book {b.num}</span>
                     {b.titles.en && <span>{b.titles.en}</span>}
-                    {b.titles.dv && <span dir="rtl" style={{ fontFamily: "'Noto Sans Thaana'" }}>{b.titles.dv}</span>}
+                    {b.titles.dv && <span dir="rtl" style={{ fontFamily: "'MV Utheemu', 'Faruma', 'Noto Sans Thaana'" }}>{b.titles.dv}</span>}
                   </div>
                   <span className="muted small">
                     {b.pages.length ? `${n} pages` : `${n} chapters`}

@@ -20,7 +20,7 @@
   --shadow: 0 1px 2px rgba(26, 19, 52, .06), 0 6px 20px rgba(26, 19, 52, .06);
   --radius: 12px;
   --fallback-fonts: 'Noto Sans Thaana', 'Noto Naskh Arabic', 'Inter', system-ui, sans-serif;
-  --ui: 'Inter', 'Noto Sans Thaana', 'Noto Naskh Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui: 'Inter', 'MV Utheemu', 'Faruma', 'Noto Sans Thaana', 'Noto Naskh Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 
@@ -500,7 +500,10 @@ label.check input { width: auto; }
   .hide-sm { display: none !important; }
   .topbar { gap: .4rem; padding-inline: .6rem; }
   .brand-name { display: none; }
-  .book-title { max-width: 38vw; padding-inline-start: .5rem; }
+  .book-title { max-width: 38vw; padding-inline-start: .5rem; min-width: 0; flex: 0 1 auto; }
+  .topbar > .grow { min-width: 0; }
+  .topbar .admin-link { display: none; }
+  .save-area { gap: .3rem; }
   .tabs { padding-inline: .4rem; }
   .tabs a { padding: .55rem .6rem; }
   .pages-view { grid-template-columns: 1fr; }
@@ -520,3 +523,11 @@ label.check input { width: auto; }
   .book-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .settings-grid { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 420px) {
+  .save-pill .save-text { display: none; }
+  .save-pill { padding: .45rem; }
+}
+
+/* The book tabs stay under the top bar, so the writing toolbars below them never leave a gap */
+.book-tabs { position: sticky; top: 50px; z-index: 15; }
