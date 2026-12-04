@@ -188,6 +188,7 @@ export function publicProfile(u) {
     hasPassword: !!u.passwordHash,
     google: !!u.googleSub,
     admin: !!u.admin || isOwner(u),
+    isOwner: isOwner(u),
     createdAt: u.createdAt,
   };
 }
@@ -224,7 +225,7 @@ export async function logEvent(type, actor, detail = '') {
 export async function recentEvents(limit = 200) {
   try {
     const db = await rawDb();
-    const { results } = await db.prepare('SELECT * FROM events ORDER BY at DESC LIMIT ?').bind(limit).all();
+    const { results } = await db.prepare("SELECT * FROM events WHERE type != 'visit' ORDER BY at DESC LIMIT ?").bind(limit).all();
     return results;
   } catch {
     return [];
@@ -349,4 +350,34 @@ export function bookSummary(book, user) {
 
 export function safeId(id) {
   return /^[a-zA-Z0-9_-]{6,64}$/.test(id || '') ? id : null;
+}
+
+/* ---------- removing an account (admin, or the person themselves) ---------- */
+export async function deleteAccount(user) {
+  const uid = user.id;
+  const metas = (await readAllJSON('meta/', /^meta\/[^/]+\.json$/)).map((x) => x.data);
+  for (const m of metas.filter((x) => x.owner === uid)) {
+    await purge(bookPrefixes(m.id));
+    for (const mem of m.members || []) await removeFromLibrary(mem, m.id).catch(() => {});
+  }
+  for (const m of metas.filter((x) => x.owner !== uid && (x.members || []).includes(uid))) {
+    await updateJSON(metaPath(m.id), null, (x) => { x.members = (x.members || []).filter((y) => y !== uid); }).catch(() => {});
+  }
+  const exact = [userPath(uid), `emails/${emailKey(user.email)}.json`, `site-invites/${emailKey(user.email)}.json`];
+  if (user.googleSub) exact.push(`google/${user.googleSub}.json`);
+  await purge([...exact, `users/${uid}/`, `avatars/${uid}/`]);
+}
+
+/* ---------- messages (contact form and in-app feedback) ---------- */
+let msgReady = null;
+export async function messagesDb() {
+  const db = await rawDb();
+  if (!msgReady) {
+    msgReady = db.batch([
+      db.prepare("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, uid TEXT, name TEXT, email TEXT, topic TEXT, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', ip TEXT)"),
+      db.prepare('CREATE INDEX IF NOT EXISTS messages_at ON messages (at)'),
+    ]).catch((e) => { msgReady = null; throw e; });
+  }
+  await msgReady;
+  return db;
 }

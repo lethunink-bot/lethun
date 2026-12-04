@@ -29,6 +29,9 @@ export const api = {
 
   sharing: (id) => request('GET', `/api/books?id=${encodeURIComponent(id)}&sharing=1`),
   invite: (id, email) => request('POST', `/api/books?id=${encodeURIComponent(id)}&share=invite`, { email }),
+  transferBook: (id, uid) => request('POST', `/api/books?id=${encodeURIComponent(id)}&share=transfer`, { uid }),
+  sendMessage: (fields) => request('POST', '/api/contact', fields),
+  deleteMyAccount: (confirm) => request('DELETE', '/api/profile', { confirm }),
   unshare: (id, who) => request('POST', `/api/books?id=${encodeURIComponent(id)}&share=remove`, who),
 
   admin: (view) => request('GET', `/api/admin?view=${view}`),

@@ -11,10 +11,11 @@ import * as profile from '../api/profile.js';
 import * as ai from '../api/ai.js';
 import * as health from '../api/health.js';
 import * as admin from '../api/admin.js';
+import * as contact from '../api/contact.js';
 import { migrate } from './migrate.js';
-import { getUser, loadUser, loadSettings, updateJSON, userPath, isOwner, clearCookie } from '../api/_lib.js';
+import { getUser, loadUser, loadSettings, updateJSON, userPath, isOwner, clearCookie, logEvent } from '../api/_lib.js';
 
-const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health, admin };
+const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health, admin, contact };
 const SETTINGS = ['AUTH_SECRET', 'TEAM_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'CLAUDE_MODEL'];
 
 /* The key that signs sign-in sessions. If no AUTH_SECRET setting is given, Lethun makes a random
@@ -60,6 +61,7 @@ async function gate(request, ctx) {
   if (!u.lastSeen || Date.now() - u.lastSeen > 3600 * 1000) {
     u.lastSeen = Date.now();
     ctx.waitUntil(updateJSON(userPath(u.id), null, (x) => { x.lastSeen = Date.now(); }).catch(() => {}));
+    ctx.waitUntil(logEvent('visit', u));
   }
   return null;
 }
@@ -68,6 +70,16 @@ export const forget = (uid) => { cache.delete('u:' + uid); cache.delete('setting
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/robots.txt') {
+      const site = url.hostname === 'lethun.ink' || url.hostname === 'www.lethun.ink';
+      const body = site ? 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://lethun.ink/sitemap.xml\n' : 'User-agent: *\nDisallow: /\n';
+      return new Response(body, { headers: { 'content-type': 'text/plain' } });
+    }
+    if (url.pathname === '/sitemap.xml') {
+      const pages = ['', 'privacy', 'terms'].map((p) => `<url><loc>https://lethun.ink/${p}</loc></url>`).join('');
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages}</urlset>`, { headers: { 'content-type': 'application/xml' } });
+    }
+    if (url.hostname === 'www.lethun.ink') return Response.redirect('https://lethun.ink' + url.pathname + url.search, 301);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     // Hand the settings (secrets) and the storage to the shared API code

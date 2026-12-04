@@ -60,7 +60,7 @@ export async function POST(request) {
     summary: bookSummary(full, user),
   }, { create: true });
   await addToLibrary(user.uid, id);
-  await logEvent('book_created', user, full.title || 'Untitled');
+  await logEvent('book_created', user);
   return json({ book: full, etag });
 }
 
@@ -111,7 +111,7 @@ export async function DELETE(request) {
   for (const inv of meta.invites || []) await dropPendingInvite(inv.email, id);
   await removeFromLibrary(user.uid, id);
   for (const m of meta.members || []) await removeFromLibrary(m, id).catch(() => {});
-  await logEvent('book_deleted', user, meta.summary?.title || id);
+  await logEvent('book_deleted', user);
   return json({ ok: true });
 }
 
@@ -152,7 +152,7 @@ async function shareAction(request, user, action) {
         d.books = [...new Set([...(d.books || []), id])];
       });
     }
-    await logEvent('book_shared', user, `${meta.summary?.title || id} → ${email}`);
+    await logEvent('book_shared', user);
     const fresh = await loadMeta(id);
     return json({ ok: true, result: added, sharing: sharing(fresh, user.uid) });
   }
@@ -171,6 +171,18 @@ async function shareAction(request, user, action) {
       });
       await dropPendingInvite(email, id);
     }
+    const fresh = await loadMeta(id);
+    return json({ ok: true, sharing: sharing(fresh, user.uid) });
+  }
+  if (action === 'transfer') {
+    // Give the book to someone it is shared with; the old owner stays on as a member
+    const to = safeId(b.uid);
+    if (!to || !(meta.members || []).includes(to)) return json({ error: 'You can only hand a book to someone it is already shared with' }, 400);
+    await updateJSON(metaPath(id), null, (m) => {
+      m.members = [...(m.members || []).filter((x) => x !== to), user.uid];
+      m.owner = to;
+    });
+    await logEvent('book_transferred', user);
     const fresh = await loadMeta(id);
     return json({ ok: true, sharing: sharing(fresh, user.uid) });
   }

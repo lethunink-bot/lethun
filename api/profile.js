@@ -1,6 +1,7 @@
 import {
   json, body, getUser, loadUser, publicProfile, updateJSON, userPath, sessionCookie,
   checkTeamPassword, readJSON, writeJSON, metaPath, addToLibrary, isOwner,
+  myBookIds, loadMeta, deleteAccount, logEvent, clearCookie,
 } from './_lib.js';
 
 // GET                          -> my profile
@@ -11,6 +12,24 @@ export async function GET(request) {
   if (!s) return json({ error: 'Not logged in' }, 401);
   const user = await loadUser(s.uid);
   if (!user) return json({ error: 'Not logged in' }, 401);
+  if (new URL(request.url).searchParams.get('export')) {
+    // Everything this person owns, as one file they can keep
+    const books = [];
+    for (const id of await myBookIds(user.id)) {
+      const meta = await loadMeta(id);
+      if (!meta || meta.owner !== user.id) continue;
+      const r = await readJSON(`books/${id}.json`);
+      if (r) books.push(r.data);
+    }
+    const out = { exportedAt: new Date().toISOString(), profile: publicProfile(user), books };
+    return new Response(JSON.stringify(out, null, 2), {
+      headers: {
+        'content-type': 'application/json',
+        'content-disposition': `attachment; filename="lethun-my-books-${new Date().toISOString().slice(0, 10)}.json"`,
+        'cache-control': 'no-store',
+      },
+    });
+  }
   const legacy = await readJSON('legacy-claimed.json');
   return json({ user: publicProfile(user), canClaim: !legacy && isOwner(user) });
 }
@@ -67,4 +86,18 @@ export async function POST(request) {
     return json({ ok: true, count: books.length, user: publicProfile(updated) });
   }
   return json({ error: 'Unknown action' }, 400);
+}
+
+// DELETE {confirm: email} -> delete my own account and the books I own
+export async function DELETE(request) {
+  const s = getUser(request);
+  if (!s) return json({ error: 'Not logged in' }, 401);
+  const user = await loadUser(s.uid);
+  if (!user) return json({ error: 'Not logged in' }, 401);
+  if (isOwner(user)) return json({ error: 'The studio owner account cannot be deleted here' }, 400);
+  const b = await body(request);
+  if (String(b.confirm || '').trim().toLowerCase() !== user.email) return json({ error: 'Type your email address exactly to confirm' }, 400);
+  await deleteAccount(user);
+  await logEvent('account_deleted', { name: user.name }, 'by themselves');
+  return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
 }

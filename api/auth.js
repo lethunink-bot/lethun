@@ -2,7 +2,7 @@ import {
   json, getUser, sessionCookie, clearCookie, readCookie, sign, verify, newId,
   cleanEmail, loadUser, publicProfile,
   createUser, uidForEmail, readJSON, writeJSON, updateJSON, userPath, acceptInvites,
-  loadSettings, logEvent, emailKey, isOwner, OWNER_EMAIL,
+  loadSettings, logEvent, emailKey, isOwner, OWNER_EMAIL, purge,
 } from './_lib.js';
 const googleReady = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -110,9 +110,21 @@ async function googleCallback(request, url) {
     // New accounts: allowed while sign-ups are open, or for anyone with a book invite waiting
     const st = await loadSettings();
     const invited = await readJSON(`invites/${emailKey(email)}.json`);
-    if (!st.signupsOpen && !invited && email !== OWNER_EMAIL) return fail('closed');
+    const siteInvite = await readJSON(`site-invites/${emailKey(email)}.json`);
+    if (!st.signupsOpen && !invited && !siteInvite && email !== OWNER_EMAIL) return fail('closed');
     user = await createUser({ email, name: info.name || email.split('@')[0], googleSub: info.sub, photoUrl: info.picture });
     isNew = true;
+  }
+  if (user) {
+    // An invite from the admin area: give the role it was made with, then it's used up
+    const siteInvite = await readJSON(`site-invites/${emailKey(email)}.json`);
+    if (siteInvite) {
+      if (siteInvite.data.role === 'admin' && !user.admin) {
+        user = (await updateJSON(userPath(user.id), null, (u) => { u.admin = true; })) || user;
+      }
+      await purge([`site-invites/${emailKey(email)}.json`]);
+      await logEvent('invite_accepted', user, siteInvite.data.role);
+    }
   }
   if (!user) return fail('google');
   if (user.suspended && !isOwner(user)) return fail('paused');

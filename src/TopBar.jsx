@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useApp } from './App.jsx';
+import Feedback from './Feedback.jsx';
 import { fileUrl } from './api.js';
 
 export function Avatar({ user, className = 'avatar' }) {
@@ -8,6 +10,7 @@ export function Avatar({ user, className = 'avatar' }) {
 
 export default function TopBar({ children, left }) {
   const { user, logout, dark, setDark } = useApp();
+  const [help, setHelp] = useState(false);
   return (
     <header className="topbar">
       <a href="#/" className="brand-link" title="Library">
@@ -28,9 +31,11 @@ export default function TopBar({ children, left }) {
           <span className="muted small">{user.email}</span>
           <a className="btn ghost wide" href="#/profile" onClick={(e) => e.currentTarget.closest('details').open = false}>My profile</a>
           {user.admin && <a className="btn ghost wide" href="#/admin" onClick={(e) => e.currentTarget.closest('details').open = false}>Admin</a>}
+          <button className="ghost wide" onClick={(e) => { e.currentTarget.closest('details').open = false; setHelp(true); }}>Help &amp; feedback</button>
           <button className="ghost wide" onClick={logout}>Log out</button>
         </div>
       </details>
+      {help && <Feedback onClose={() => setHelp(false)} />}
     </header>
   );
 }

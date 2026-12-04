@@ -9,6 +9,15 @@ export default function Profile() {
   const [busy, setBusy] = useState('');
   const [canClaim, setCanClaim] = useState(false);
   const [teamPw, setTeamPw] = useState('');
+  const [delText, setDelText] = useState('');
+  const removeAccount = (e) => {
+    e.preventDefault();
+    if (!confirm('Delete your account and all your books for good?')) return;
+    run('delete', async () => {
+      await api.deleteMyAccount(delText);
+      window.location.href = '/';
+    });
+  };
   const photoRef = useRef(null);
 
   useEffect(() => {
@@ -95,6 +104,23 @@ export default function Profile() {
             <form className="form" onSubmit={claim}>
               <input type="password" value={teamPw} onChange={(e) => setTeamPw(e.target.value)} placeholder="Old team password" autoComplete="off" required />
               <div className="row gap"><button className="primary" disabled={busy === 'claim'}>{busy === 'claim' ? 'Moving…' : 'Move them into my library'}</button></div>
+            </form>
+          </section>
+        )}
+        <section className="panel">
+          <h2>Your data</h2>
+          <p className="muted small">Download a copy of every book you own, with your profile, as one file you can keep safe. To get a single book as a PDF, EPUB or Word file, open the book and use Export.</p>
+          <div className="row gap"><a className="btn ghost" href="/api/profile?export=1" download>Download my books</a></div>
+        </section>
+
+        {!user.isOwner && (
+          <section className="panel danger-zone">
+            <h2>Delete my account</h2>
+            <p className="muted small">This permanently deletes your account and every book you own, with all versions and pictures. Books other people shared with you stay with them. This can&rsquo;t be undone, so download your books first.</p>
+            <form className="form" onSubmit={removeAccount}>
+              <label htmlFor="pf-del">Type your email ({user.email}) to confirm</label>
+              <input id="pf-del" value={delText} onChange={(e) => setDelText(e.target.value)} autoComplete="off" />
+              <div className="row gap"><button className="ghost danger" disabled={busy === 'delete' || delText.trim().toLowerCase() !== user.email}>{busy === 'delete' ? 'Deleting…' : 'Delete my account for good'}</button></div>
             </form>
           </section>
         )}

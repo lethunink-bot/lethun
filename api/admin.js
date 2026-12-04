@@ -1,7 +1,7 @@
 import {
   json, body, getUser, loadUser, isOwner, readJSON, writeJSON, updateJSON, userPath, metaPath,
   readAllJSON, purge, bookPrefixes, loadSettings, logEvent, recentEvents, safeId, emailKey, removeFromLibrary,
-  DEFAULT_SETTINGS,
+  DEFAULT_SETTINGS, cleanEmail, validEmail, uidForEmail, deleteAccount, messagesDb,
 } from './_lib.js';
 import { rawDb } from './blob.js';
 
@@ -15,6 +15,15 @@ async function who(request) {
 }
 
 const DAY = 24 * 3600 * 1000;
+
+/* Books are private to their writers: the log never shows book titles or who they were shared with */
+const privateEvent = (e) => (/book/.test(e.type) ? { ...e, detail: '' } : e);
+
+/* ---------- invites to join Lethun ---------- */
+const invitePath = (email) => `site-invites/${emailKey(email)}.json`;
+async function pendingInvites() {
+  return (await readAllJSON('site-invites/')).map((x) => x.data).sort((a, b) => b.at - a.at);
+}
 
 async function everything() {
   const [users, metas, sizes] = await Promise.all([
@@ -61,7 +70,12 @@ export async function GET(request) {
   const view = new URL(request.url).searchParams.get('view') || 'overview';
 
   if (view === 'settings') return json({ settings: await loadSettings(), owner: isOwner(me) });
-  if (view === 'activity') return json({ events: await recentEvents(300) });
+  if (view === 'messages') {
+    const db = await messagesDb();
+    const { results } = await db.prepare('SELECT id, at, kind, uid, name, email, topic, body, status FROM messages ORDER BY at DESC LIMIT 500').all();
+    return json({ messages: results });
+  }
+  if (view === 'activity') return json({ events: (await recentEvents(300)).map(privateEvent) });
 
   const { users, metas, bookBytes, total } = await everything();
   const now = Date.now();
@@ -71,33 +85,46 @@ export async function GET(request) {
       users: users.map((u) => userRow(u, metas, bookBytes)).sort((a, b) => (b.lastSeen || b.createdAt) - (a.lastSeen || a.createdAt)),
       me: me.id,
       owner: isOwner(me),
-    });
-  }
-
-  if (view === 'books') {
-    const names = Object.fromEntries(users.map((u) => [u.id, u]));
-    return json({
-      books: metas
-        .map((m) => ({
-          id: m.id,
-          title: m.summary?.title || 'Untitled',
-          kind: m.summary?.kind || 'chapter',
-          words: m.summary?.words || 0,
-          updatedAt: m.summary?.updatedAt || 0,
-          updatedBy: m.summary?.updatedBy || '',
-          ownerId: m.owner,
-          ownerName: names[m.owner]?.name || m.people?.[m.owner]?.name || 'Unknown',
-          ownerEmail: names[m.owner]?.email || m.people?.[m.owner]?.email || '',
-          members: (m.members || []).map((id) => names[id]?.name || m.people?.[id]?.name || 'Someone'),
-          invites: (m.invites || []).map((i) => i.email),
-          bytes: bookBytes[m.id] || 0,
-        }))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
+      invites: await pendingInvites(),
     });
   }
 
   // overview
-  const events = await recentEvents(12);
+  const events = (await recentEvents(12)).map(privateEvent);
+
+  // the last 30 days: new accounts per day, and people active per day (signed in or saved)
+  const days = [];
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  for (let i = 29; i >= 0; i--) days.push(start.getTime() - i * DAY);
+  const signups = days.map((d) => users.filter((u) => (u.createdAt || 0) >= d && (u.createdAt || 0) < d + DAY).length);
+  let activeByDay = days.map(() => 0);
+  try {
+    const db = await rawDb();
+    const { results } = await db
+      .prepare('SELECT at, uid FROM events WHERE at >= ? AND uid IS NOT NULL')
+      .bind(days[0])
+      .all();
+    const sets = days.map(() => new Set());
+    for (const r of results) {
+      const i = Math.floor((r.at - days[0]) / DAY);
+      if (i >= 0 && i < 30) sets[i].add(r.uid);
+    }
+    activeByDay = sets.map((x) => x.size);
+  } catch {}
+
+  let unread = 0;
+  try {
+    const db = await messagesDb();
+    unread = (await db.prepare("SELECT COUNT(*) AS n FROM messages WHERE status = 'new'").first()).n;
+  } catch {}
+
+  const system = {
+    google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    ai: !!process.env.ANTHROPIC_API_KEY,
+    storage: true,
+    grammar: true,
+  };
   return json({
     stats: {
       users: users.length,
@@ -113,6 +140,9 @@ export async function GET(request) {
     },
     settings: await loadSettings(),
     events,
+    chart: { days, signups, active: activeByDay },
+    unread,
+    system,
   });
 }
 
@@ -132,18 +162,41 @@ export async function POST(request) {
     return json({ settings: next });
   }
 
-  if (b.action === 'deleteBook') {
-    const id = safeId(b.id);
-    const r = id && (await readJSON(metaPath(id)));
-    if (!r) return json({ error: 'Book not found' }, 404);
-    const m = r.data;
-    await purge(bookPrefixes(id));
-    for (const uid of [m.owner, ...(m.members || [])]) await removeFromLibrary(uid, id).catch(() => {});
-    for (const inv of m.invites || []) {
-      await updateJSON(`invites/${emailKey(inv.email)}.json`, null, (d) => { d.books = (d.books || []).filter((x) => x !== id); }).catch(() => {});
-    }
-    await logEvent('admin_book_deleted', me, m.summary?.title || id);
+  if (b.action === 'message') {
+    const db = await messagesDb();
+    const id = Number(b.id);
+    if (b.remove) await db.prepare('DELETE FROM messages WHERE id = ?').bind(id).run();
+    else await db.prepare('UPDATE messages SET status = ? WHERE id = ?').bind(b.status === 'done' ? 'done' : 'new', id).run();
     return json({ ok: true });
+  }
+
+  if (b.action === 'invite') {
+    const email = cleanEmail(b.email);
+    if (!validEmail(email)) return json({ error: 'Please enter a valid email address' }, 400);
+    const role = b.role === 'admin' ? 'admin' : 'writer';
+    if (role === 'admin' && !isOwner(me)) return ownerOnly();
+    const existing = await uidForEmail(email);
+    if (existing) {
+      const them = await loadUser(existing);
+      if (role === 'admin' && them && !them.admin) {
+        await updateJSON(userPath(existing), null, (u) => { u.admin = true; });
+        await logEvent('admin_granted', me, email);
+        return json({ ok: true, existing: true, madeAdmin: true });
+      }
+      return json({ ok: true, existing: true });
+    }
+    await writeJSON(invitePath(email), { email, role, by: me.name, byId: me.id, at: Date.now() });
+    await logEvent('invite_sent', me, `${email} (${role})`);
+    return json({ ok: true, invites: await pendingInvites() });
+  }
+
+  if (b.action === 'cancelInvite') {
+    const email = cleanEmail(b.email);
+    const r = await readJSON(invitePath(email));
+    if (r && r.data.role === 'admin' && !isOwner(me)) return ownerOnly();
+    await purge([invitePath(email)]);
+    await logEvent('invite_cancelled', me, email);
+    return json({ ok: true, invites: await pendingInvites() });
   }
 
   const uid = safeId(b.uid);
@@ -168,19 +221,7 @@ export async function POST(request) {
 
   if (b.action === 'deleteUser') {
     if (!isOwner(me)) return ownerOnly();
-    const metas = (await readAllJSON('meta/', /^meta\/[^/]+\.json$/)).map((x) => x.data);
-    // Their own books go, with everything in them
-    for (const m of metas.filter((x) => x.owner === uid)) {
-      await purge(bookPrefixes(m.id));
-      for (const mem of m.members || []) await removeFromLibrary(mem, m.id).catch(() => {});
-    }
-    // They leave books other people shared with them
-    for (const m of metas.filter((x) => x.owner !== uid && (x.members || []).includes(uid))) {
-      await updateJSON(metaPath(m.id), null, (x) => { x.members = (x.members || []).filter((y) => y !== uid); }).catch(() => {});
-    }
-    const exact = [userPath(uid), `emails/${emailKey(target.email)}.json`];
-    if (target.googleSub) exact.push(`google/${target.googleSub}.json`);
-    await purge([...exact, `users/${uid}/`, `avatars/${uid}/`]);
+    await deleteAccount(target);
     await logEvent('admin_user_deleted', me, target.email);
     return json({ ok: true });
   }

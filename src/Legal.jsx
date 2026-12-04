@@ -38,7 +38,7 @@ export function Privacy() {
       <h2>How we use it</h2>
       <p>Only to run Lethun: to sign you in, save your books, share them with the people you invite and keep the service working. We don&rsquo;t sell your information and we don&rsquo;t show ads.</p>
       <h2>Who can see your books</h2>
-      <p>Your books are private. Only you and the people you share a book with can open it. Lethun admins can see account details (name, email, when you joined) and the titles and sizes of books, but not their contents.</p>
+      <p>Your books are private and confidential. Only you and the people you choose to share a book with can open it. Lethun admins can see account details (name, email, when you joined) and how many books an account has and how much space they use, but never the titles or contents of your books.</p>
       <h2>Other services we use</h2>
       <ul>
         <li>Google, to sign you in.</li>

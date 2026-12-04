@@ -43,6 +43,17 @@ export default function ShareModal({ id, title, onClose }) {
     }
   };
 
+  const transfer = async (m) => {
+    if (!confirm(`Make ${m.name} the owner of this book?\n\nThey will be able to invite people and delete the book. You stay on it and can still write, and you can leave it whenever you like.`)) return;
+    try {
+      const r = await api.transferBook(id, m.id);
+      setS(r.sharing);
+      toast(`${m.name} now owns this book.`);
+    } catch (err) {
+      toast(err.message);
+    }
+  };
+
   const leave = async () => {
     if (!confirm('Leave this book? It will be removed from your library. The owner can invite you again.')) return;
     try {
@@ -75,7 +86,12 @@ export default function ShareModal({ id, title, onClose }) {
               <li key={m.id}>
                 <span className="avatar small-av">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
                 <span className="grow"><strong dir="auto">{m.name}</strong> <span className="muted small">{m.email}</span></span>
-                {s.isOwner ? <button className="ghost small" onClick={() => remove({ uid: m.id })}>Remove</button> : <span className="muted small">Can edit</span>}
+                {s.isOwner ? (
+                  <span className="row gap">
+                    <button className="ghost small" onClick={() => transfer(m)}>Make owner</button>
+                    <button className="ghost small" onClick={() => remove({ uid: m.id })}>Remove</button>
+                  </span>
+                ) : <span className="muted small">Can edit</span>}
               </li>
             ))}
             {s.invites.map((i) => (
