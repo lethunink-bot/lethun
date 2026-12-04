@@ -1,4 +1,5 @@
-import { BookWords } from './Landing.jsx';
+import { OpenBook } from './StoryArt.jsx';
+import './landing.css';
 
 export default function Login({ google }) {
   const failed = /error=google/.test(window.location.hash);
@@ -9,7 +10,7 @@ export default function Login({ google }) {
           <span className="logo-mark" />
           <span>Lethun</span>
         </a>
-        <BookWords small />
+        <OpenBook className="lx-hero-book" />
         <p>Plan, write and publish books in English, Dhivehi and Arabic, on your own or with your team.</p>
       </aside>
       <main className="auth-main">
