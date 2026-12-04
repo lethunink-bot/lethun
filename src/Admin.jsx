@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Component, useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { useApp, go } from './App.jsx';
 import { timeAgo } from './model.js';
@@ -36,6 +36,26 @@ const EVENT_NAMES = {
   admin_user_deleted: 'Deleted an account',
   admin_book_deleted: 'Deleted a book (admin)',
 };
+
+class Catch extends Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidUpdate(prev) { if (prev.view !== this.props.view && this.state.err) this.setState({ err: null }); }
+  render() {
+    if (this.state.err) {
+      return (
+        <section className="panel">
+          <h2>This part of the admin area couldn&rsquo;t be shown</h2>
+          <p className="muted small">Send this to Claude: {String(this.state.err?.message || this.state.err)}</p>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const txt = (v, d = '') => (v === null || v === undefined ? d : typeof v === 'string' ? v : typeof v === 'number' ? String(v) : d);
 
 export default function Admin({ tab = 'overview' }) {
   const { user, toast } = useApp();
@@ -81,11 +101,13 @@ export default function Admin({ tab = 'overview' }) {
           ))}
         </nav>
         {!data && <p className="muted">Loading…</p>}
-        {data && !data.error && view === 'overview' && <Overview d={data} />}
-        {data && !data.error && view === 'users' && <People d={data} act={act} busy={busy} />}
-        {data && !data.error && view === 'books' && <Books d={data} act={act} busy={busy} />}
-        {data && !data.error && view === 'activity' && <Activity events={data.events} />}
-        {data && !data.error && view === 'settings' && <Settings d={data} act={act} busy={busy} />}
+        <Catch view={view}>
+          {data && !data.error && view === 'overview' && data.stats && <Overview d={data} />}
+          {data && !data.error && view === 'users' && data.users && <People d={data} act={act} busy={busy} />}
+          {data && !data.error && view === 'books' && data.books && <Books d={data} act={act} busy={busy} />}
+          {data && !data.error && view === 'activity' && <Activity events={data.events} />}
+          {data && !data.error && view === 'settings' && data.settings && <Settings d={data} act={act} busy={busy} />}
+        </Catch>
       </main>
     </div>
   );
@@ -107,7 +129,7 @@ function Overview({ d }) {
         <Stat n={s.users} label="People" sub={`${s.newUsers7} new this week`} href="#/admin/users" />
         <Stat n={s.active7} label="Active this week" sub={s.suspended ? `${s.suspended} paused` : 'Signed in or saved'} />
         <Stat n={s.books} label="Books" sub={`${s.picture} picture books, ${s.shared} shared`} href="#/admin/books" />
-        <Stat n={s.words.toLocaleString()} label="Words written" sub="Across all books" />
+        <Stat n={num(s.words).toLocaleString()} label="Words written" sub="Across all books" />
       </div>
       <section className="panel">
         <h2>Storage</h2>
@@ -135,7 +157,7 @@ function Stat({ n, label, sub, href }) {
 
 function People({ d, act, busy }) {
   const [q, setQ] = useState('');
-  const list = d.users.filter((u) => !q || (u.name + ' ' + u.email).toLowerCase().includes(q.toLowerCase()));
+  const list = d.users.filter((u) => !q || (txt(u.name) + ' ' + txt(u.email)).toLowerCase().includes(q.toLowerCase()));
   return (
     <section className="panel">
       <div className="row between wrap">
@@ -148,15 +170,15 @@ function People({ d, act, busy }) {
             <Avatar user={u} />
             <div className="grow">
               <div className="row wrap gap-s">
-                <strong dir="auto">{u.name}</strong>
+                <strong dir="auto">{txt(u.name, 'No name')}</strong>
                 {u.owner && <span className="flag">Owner</span>}
                 {!u.owner && u.admin && <span className="flag">Admin</span>}
                 {u.suspended && <span className="flag red">Paused</span>}
               </div>
-              <div className="muted small">{u.email}</div>
+              <div className="muted small">{txt(u.email)}</div>
               <div className="muted small">
-                Joined {date(u.createdAt)} · Last seen {when(u.lastSeen)} · {u.books} {u.books === 1 ? 'book' : 'books'}
-                {u.sharedWithThem ? `, ${u.sharedWithThem} shared with them` : ''} · {size(u.bytes)}
+                Joined {date(num(u.createdAt))} · Last seen {when(num(u.lastSeen))} · {u.books} {u.books === 1 ? 'book' : 'books'}
+                {u.sharedWithThem ? `, ${u.sharedWithThem} shared with them` : ''} · {size(num(u.bytes))}
               </div>
             </div>
             {!u.owner && u.id !== d.me && (
@@ -186,7 +208,7 @@ function People({ d, act, busy }) {
 
 function Books({ d, act, busy }) {
   const [q, setQ] = useState('');
-  const list = d.books.filter((b) => !q || (b.title + ' ' + b.ownerName + ' ' + b.ownerEmail).toLowerCase().includes(q.toLowerCase()));
+  const list = d.books.filter((b) => !q || (txt(b.title) + ' ' + txt(b.ownerName) + ' ' + txt(b.ownerEmail)).toLowerCase().includes(q.toLowerCase()));
   return (
     <section className="panel">
       <div className="row between wrap">
@@ -199,16 +221,16 @@ function Books({ d, act, busy }) {
           <div key={b.id} className="admin-item">
             <div className="grow">
               <div className="row wrap gap-s">
-                <strong dir="auto">{b.title}</strong>
+                <strong dir="auto">{txt(b.title, 'Untitled')}</strong>
                 <span className="flag">{b.kind === 'picture' ? 'Picture book' : 'Chapter book'}</span>
               </div>
-              <div className="muted small">Owner: {b.ownerName}{b.ownerEmail ? ` (${b.ownerEmail})` : ''}</div>
+              <div className="muted small">Owner: {txt(b.ownerName, 'Unknown')}{b.ownerEmail ? ` (${txt(b.ownerEmail)})` : ''}</div>
               <div className="muted small">
-                {b.words.toLocaleString()} words · {size(b.bytes)} · Updated {when(b.updatedAt)}{b.updatedBy ? ` by ${b.updatedBy}` : ''}
+                {num(b.words).toLocaleString()} words · {size(num(b.bytes))} · Updated {when(num(b.updatedAt))}{b.updatedBy ? ` by ${txt(b.updatedBy)}` : ''}
               </div>
-              {(b.members.length > 0 || b.invites.length > 0) && (
+              {((b.members || []).length > 0 || (b.invites || []).length > 0) && (
                 <div className="muted small">
-                  Shared with {[...b.members, ...b.invites.map((e) => `${e} (invited)`)].join(', ')}
+                  Shared with {[...(b.members || []).map((m) => txt(m, 'Someone')), ...(b.invites || []).map((e) => `${txt(e)} (invited)`)].join(', ')}
                 </div>
               )}
             </div>
@@ -231,8 +253,8 @@ function Activity({ events, compact }) {
     <div className="admin-log">
       {events.map((e) => (
         <div key={e.id} className="log-row">
-          <span className="muted small log-when" title={new Date(e.at).toLocaleString()}>{timeAgo(e.at)}</span>
-          <span><strong dir="auto">{e.name || 'Someone'}</strong> {(EVENT_NAMES[e.type] || e.type).toLowerCase()}{e.detail ? <span className="muted" dir="auto">: {e.detail}</span> : ''}</span>
+          <span className="muted small log-when" title={new Date(num(e.at)).toLocaleString()}>{timeAgo(num(e.at))}</span>
+          <span><strong dir="auto">{txt(e.name, 'Someone')}</strong> {(EVENT_NAMES[e.type] || e.type).toLowerCase()}{e.detail ? <span className="muted" dir="auto">: {txt(e.detail)}</span> : ''}</span>
         </div>
       ))}
     </div>

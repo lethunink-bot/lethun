@@ -3,7 +3,7 @@ import { fileUrl } from './api.js';
 
 export function Avatar({ user, className = 'avatar' }) {
   const src = user.photo ? fileUrl(user.photo) : user.photoUrl || '';
-  return src ? <img className={className + ' av-img'} src={src} alt="" /> : <span className={className}>{(user.name || '?').slice(0, 1).toUpperCase()}</span>;
+  return src ? <img className={className + ' av-img'} src={src} alt="" /> : <span className={className}>{String(user.name || '?').slice(0, 1).toUpperCase()}</span>;
 }
 
 export default function TopBar({ children, left }) {
