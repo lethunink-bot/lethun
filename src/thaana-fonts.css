@@ -1,0 +1,61 @@
+/* Faruma and MV Faseyha (Thaana only), from the MIT-licensed @javaabu/onu package (served by jsDelivr). */
+@font-face {
+  font-family: 'Faruma';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@javaabu/onu@0.4.0/src/styles/fonts/faruma.woff2') format('woff2');
+  unicode-range: U+0780-07BF, U+FDF2, U+060C, U+061B, U+061F, U+25CC;
+}
+@font-face {
+  font-family: 'MV Faseyha';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@javaabu/onu@0.4.0/src/styles/fonts/mv-faseyha.woff2') format('woff2');
+  unicode-range: U+0780-07BF, U+FDF2, U+060C, U+061B, U+061F, U+25CC;
+}
+/* The team's own Dhivehi fonts (served from /fonts). */
+@font-face {
+  font-family: 'MV A Waheed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/MV_A_Waheed_Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'MV Utheemu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/MV_Utheemu_Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'MV Utheemu';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/MV_Utheemu_Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'MV Aammu FK';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/MV_AammuFK_Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Thundu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Thundu_Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Haluvidhaa';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Haluvidhaa_Regular.woff2') format('woff2');
+}
+:root { --fallback-fonts: 'Faruma', 'Noto Sans Thaana', 'Noto Naskh Arabic', 'Inter', system-ui, sans-serif; }

@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from './api.js';
+import { useApp } from './App.jsx';
+import TopBar, { Avatar } from './TopBar.jsx';
+
+export default function Profile() {
+  const { user, setUser, toast, refreshFonts } = useApp();
+  const [f, setF] = useState({ name: user.name, penName: user.penName || '', bio: user.bio || '' });
+  const [busy, setBusy] = useState('');
+  const [canClaim, setCanClaim] = useState(false);
+  const [teamPw, setTeamPw] = useState('');
+  const photoRef = useRef(null);
+
+  useEffect(() => {
+    api.profile().then((r) => { setUser(r.user); setCanClaim(r.canClaim); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const run = async (what, fn) => {
+    setBusy(what);
+    try {
+      await fn();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const save = (e) => {
+    e.preventDefault();
+    run('save', async () => {
+      const r = await api.updateProfile(f);
+      setUser(r.user);
+      toast('Profile saved.');
+    });
+  };
+
+  const setPhoto = (file) =>
+    file && run('photo', async () => {
+      if (!/^image\//.test(file.type)) throw new Error('Please choose a picture.');
+      const path = await api.upload('avatars', file);
+      const r = await api.updateProfile({ photo: path });
+      setUser(r.user);
+    });
+
+  const claim = (e) => {
+    e.preventDefault();
+    run('claim', async () => {
+      const r = await api.claimTeamBooks(teamPw);
+      setUser(r.user);
+      setCanClaim(false);
+      setTeamPw('');
+      refreshFonts();
+      toast(`${r.count} team book${r.count === 1 ? '' : 's'} moved into your library.`);
+    });
+  };
+
+  return (
+    <div className="page">
+      <TopBar />
+      <main className="profile-page">
+        <div className="profile-head">
+          <button type="button" className="profile-photo" onClick={() => photoRef.current?.click()} title="Change photo" disabled={busy === 'photo'}>
+            <Avatar user={user} className="avatar huge" />
+            <span className="small">{busy === 'photo' ? 'Uploading…' : 'Change photo'}</span>
+          </button>
+          <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => { setPhoto(e.target.files[0]); e.target.value = ''; }} />
+          <div>
+            <h1 dir="auto">{user.name}</h1>
+            {user.penName && <p className="muted" dir="auto">Writes as {user.penName}</p>}
+            <p className="muted small">{user.email}{user.google ? ' · Google sign-in' : ''}</p>
+            {user.photo && <button className="ghost small" onClick={() => run('photo', async () => setUser((await api.updateProfile({ photo: null })).user))}>Remove photo</button>}
+          </div>
+        </div>
+
+        <section className="panel">
+          <h2>About you</h2>
+          <form className="form" onSubmit={save}>
+            <label htmlFor="pf-name">Name</label>
+            <input id="pf-name" dir="auto" value={f.name} onChange={set('name')} required />
+            <label htmlFor="pf-pen">Pen name</label>
+            <input id="pf-pen" dir="auto" value={f.penName} onChange={set('penName')} placeholder="The name on your book covers" />
+            <label htmlFor="pf-bio">About me</label>
+            <textarea id="pf-bio" dir="auto" rows={4} value={f.bio} onChange={set('bio')} placeholder="A short author bio" />
+            <div className="row gap"><button className="primary" disabled={busy === 'save'}>{busy === 'save' ? 'Saving…' : 'Save profile'}</button></div>
+          </form>
+        </section>
+
+        {canClaim && (
+          <section className="panel">
+            <h2>Bring in the old team books</h2>
+            <p className="muted small">The books from the old shared team studio can be moved into one account, once. Enter the old team password to move them into yours. You can then share each one with your team by email.</p>
+            <form className="form" onSubmit={claim}>
+              <input type="password" value={teamPw} onChange={(e) => setTeamPw(e.target.value)} placeholder="Old team password" autoComplete="off" required />
+              <div className="row gap"><button className="primary" disabled={busy === 'claim'}>{busy === 'claim' ? 'Moving…' : 'Move them into my library'}</button></div>
+            </form>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

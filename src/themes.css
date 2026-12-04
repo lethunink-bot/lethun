@@ -1,0 +1,93 @@
+/* Book styles for printed chapter books (and their previews in Design). */
+.book-print .ch-body hr::after { content: var(--scene, '⁂'); }
+.book-print .ch-num:empty { display: none; }
+
+/* Classic is the default look (styles.css). */
+
+/* Modern */
+.book-print.theme-modern .ch-head { text-align: start; margin-bottom: 2.2em; padding-bottom: .8em; border-bottom: 2px solid #111; }
+.book-print.theme-modern .ch-num { font-family: 'Inter', var(--fallback-fonts); font-size: 3.2em; font-weight: 700; letter-spacing: 0; color: #111; line-height: 1; margin-bottom: .2em; }
+.book-print.theme-modern .ch-title { font-family: 'Inter', var(--fallback-fonts) !important; font-weight: 600; font-size: 1.5em; }
+.book-print.theme-modern .ch-body p { text-indent: 0; margin-bottom: .7em; text-align: start; }
+
+/* Storybook */
+.book-print.theme-storybook .ch-head::before { content: '❦'; display: block; font-size: 1.6em; color: #A02C5D; margin-bottom: .3em; }
+.book-print.theme-storybook .ch-num { letter-spacing: .15em; color: #A02C5D; font-style: italic; }
+.book-print.theme-storybook .ch-title { font-size: 1.9em; }
+.book-print.theme-storybook .ch-head::after { content: ''; display: block; width: 3em; margin: .8em auto 0; border-top: 2px dotted #A02C5D; }
+.book-print.theme-storybook .chapter .ch-body > p:first-child:not([dir='rtl'])::first-letter { float: left; font-size: 3.2em; line-height: .85; padding: .06em .08em 0 0; font-weight: 700; color: #A02C5D; }
+.book-print.theme-storybook .ch-body hr::after { color: #A02C5D; }
+
+/* Elegant */
+.book-print.theme-elegant .ch-head { border-top: 1px solid #555; border-bottom: 1px solid #555; padding: 1em 0; }
+.book-print.theme-elegant .ch-num { font-size: .8em; letter-spacing: .35em; text-transform: uppercase; }
+.book-print.theme-elegant .ch-title { font-variant: small-caps; letter-spacing: .12em; font-weight: 400; font-size: 1.6em; }
+.book-print.theme-elegant .ch-body > p:first-child::first-line { font-variant: small-caps; letter-spacing: .05em; }
+
+/* Full cover sheet */
+.cover-sheet { position: relative; display: flex; overflow: hidden; background: #fff; }
+.cv-panel { position: relative; overflow: hidden; flex: none; }
+.cv-front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cv-front-text { position: absolute; inset: 0; display: flex; flex-direction: column; text-align: center; text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+.cv-title { font-size: 44pt; font-weight: 800; line-height: 1.1; }
+.cv-sub { font-size: 16pt; margin-top: .5em; font-style: italic; }
+.cv-author { font-size: 18pt; letter-spacing: .05em; }
+.cv-back-text { position: absolute; inset: 0; font-size: 12pt; line-height: 1.5; }
+.cv-back-text p { margin: 0 0 .8em; }
+.cv-bio { font-size: 10pt; opacity: .9; margin-top: 1.5em !important; }
+.cv-barcode { position: absolute; background: #fff; color: #888; font: 10px 'Inter', sans-serif; display: grid; place-items: center; }
+.cv-spine { flex: none; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.cv-spine-text { writing-mode: vertical-rl; display: flex; gap: 2em; align-items: center; white-space: nowrap; font-weight: 700; }
+.cv-spine-author { font-weight: 400; opacity: .9; }
+.cv-guide { position: absolute; border: 2px dotted rgba(255, 255, 255, .85); outline: 2px dotted rgba(0, 0, 0, .5); pointer-events: none; }
+.cv-fold { position: absolute; top: 0; bottom: 0; border-left: 2px dashed rgba(255, 255, 255, .9); pointer-events: none; }
+
+/* Romance */
+.book-print.theme-romance .ch-num { font-family: 'Playfair Display', serif; font-style: italic; letter-spacing: .05em; color: #9B3D5A; font-size: 1.1em; }
+.book-print.theme-romance .ch-title { font-family: 'Playfair Display', serif !important; font-style: italic; font-weight: 600; font-size: 2em; }
+.book-print.theme-romance .ch-head::after { content: '~ \2766 ~'; display: block; margin-top: .6em; color: #9B3D5A; }
+.book-print.theme-romance .ch-body hr::after { color: #9B3D5A; }
+
+/* Thriller */
+.book-print.theme-thriller .ch-head { text-align: start; border-inline-start: 6px solid #111; padding-inline-start: .8em; }
+.book-print.theme-thriller .ch-num { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 2.6em; letter-spacing: 0; color: #111; line-height: 1; }
+.book-print.theme-thriller .ch-title { font-family: 'Inter', sans-serif !important; text-transform: uppercase; letter-spacing: .12em; font-size: 1.15em; font-weight: 700; }
+.book-print.theme-thriller .ch-body p { text-align: start; }
+
+/* Fantasy */
+.book-print.theme-fantasy .ch-head { border-top: 3px double #5A4632; border-bottom: 3px double #5A4632; padding: 1.1em 0; }
+.book-print.theme-fantasy .ch-head::before { content: '\2726  \2767  \2726'; display: block; color: #5A4632; margin-bottom: .5em; }
+.book-print.theme-fantasy .ch-num { font-variant: small-caps; letter-spacing: .3em; color: #5A4632; }
+.book-print.theme-fantasy .ch-title { font-variant: small-caps; letter-spacing: .06em; font-size: 1.9em; }
+.book-print.theme-fantasy .chapter .ch-body > p:first-child:not([dir='rtl'])::first-letter { float: left; font-size: 3.4em; line-height: .82; padding: .05em .08em 0 0; font-family: 'Playfair Display', serif; color: #5A4632; }
+
+/* Minimal */
+.book-print.theme-minimal .ch-head { text-align: start; margin-bottom: 3em; }
+.book-print.theme-minimal .ch-num { font-family: 'Inter', sans-serif; font-size: .75em; letter-spacing: .2em; color: #999; }
+.book-print.theme-minimal .ch-title { font-family: 'Inter', sans-serif !important; font-weight: 400; font-size: 1.4em; }
+.book-print.theme-minimal .ch-body p { text-align: start; }
+
+/* Kids chapter book */
+.book-print.theme-kids .ch-num:not(:empty) { display: inline-grid; place-items: center; min-width: 2.2em; height: 2.2em; padding: 0 .4em; border-radius: 1.1em; background: #FCBF54; color: #1A1334; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.2em; letter-spacing: 0; }
+.book-print.theme-kids .ch-title { font-family: 'Fredoka', sans-serif !important; font-weight: 600; font-size: 2em; color: #077353; }
+.book-print.theme-kids .ch-body p { text-indent: 0; margin-bottom: .6em; text-align: start; line-height: 1.7; }
+
+/* Islamic */
+.book-print.theme-islamic .ch-num::before { content: '\2735  '; color: #077353; }
+.book-print.theme-islamic .ch-num::after { content: '  \2735'; color: #077353; }
+.book-print.theme-islamic .ch-num { color: #077353; letter-spacing: .15em; }
+.book-print.theme-islamic .ch-title { font-family: 'Amiri', 'Playfair Display', serif !important; font-size: 2em; }
+.book-print.theme-islamic .ch-head::after { content: ''; display: block; width: 40%; margin: .8em auto 0; border-top: 1px solid #077353; }
+.book-print.theme-islamic .ch-body hr::after { color: #077353; }
+
+/* Journal */
+.book-print.theme-journal .ch-head { text-align: start; }
+.book-print.theme-journal .ch-num, .book-print.theme-journal .ch-title { font-family: 'Courier New', Courier, monospace !important; }
+.book-print.theme-journal .ch-num { letter-spacing: .1em; color: #444; }
+.book-print.theme-journal .ch-title { font-weight: 400; text-transform: lowercase; font-size: 1.5em; border-bottom: 1px dashed #888; padding-bottom: .3em; }
+.book-print.theme-journal .ch-body p { text-align: start; }
+
+/* Poetry */
+.book-print.theme-poetry .ch-title { font-weight: 400; font-style: italic; }
+.book-print.theme-poetry .ch-body p { text-indent: 0; text-align: center; margin-bottom: .2em; line-height: 1.7; }
+.book-print.theme-poetry .ch-body p:empty { height: 1em; }
