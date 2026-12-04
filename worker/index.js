@@ -1,5 +1,5 @@
 // Lethun on Cloudflare: one Worker serves the app (static files) and the /api routes.
-import { setBucket } from '../api/blob.js';
+import { setBucket, get, put } from '../api/blob.js';
 import * as auth from '../api/auth.js';
 import * as books from '../api/books.js';
 import * as file from '../api/file.js';
@@ -15,6 +15,22 @@ import { migrate } from './migrate.js';
 const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health };
 const SETTINGS = ['AUTH_SECRET', 'TEAM_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'CLAUDE_MODEL'];
 
+/* The key that signs sign-in sessions. If no AUTH_SECRET setting is given, Lethun makes a random
+   one the first time it runs and keeps it in its own database, which only this Worker can read. */
+let key = null;
+async function signingKey() {
+  if (key) return key;
+  const path = 'config/auth-secret.json';
+  let found = await get(path);
+  if (!found) {
+    const fresh = [...crypto.getRandomValues(new Uint8Array(48))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await put(path, JSON.stringify({ key: fresh }), { contentType: 'application/json', allowOverwrite: false }).catch(() => {});
+    found = await get(path);
+  }
+  key = JSON.parse(await new Response(found.stream).text()).key;
+  return key;
+}
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -26,9 +42,7 @@ export default {
     // Hand the settings (secrets) and the storage to the shared API code
     for (const k of SETTINGS) if (typeof env[k] === 'string') process.env[k] = env[k];
     setBucket(env.DB);
-    if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) {
-      return json({ error: 'Lethun is not set up yet: AUTH_SECRET is missing' }, 503);
-    }
+    if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 32) process.env.AUTH_SECRET = await signingKey();
 
     const name = url.pathname.slice(5).replace(/\/$/, '');
     if (name === 'migrate') return migrate(request, env);

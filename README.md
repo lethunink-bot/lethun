@@ -6,7 +6,7 @@ Runs on Cloudflare Workers: the React app (built with Vite) is served as static 
 
 ## Settings (Cloudflare secrets)
 
-- `AUTH_SECRET`: a long random string that signs sign-in sessions (at least 32 characters)
+- `AUTH_SECRET` (optional): signs sign-in sessions. If it is not set, Lethun creates a random key on first run and keeps it in its database
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: Google sign-in
 - `TEAM_PASSWORD`: only needed once, to bring the old team books into the owner's account
 - `ANTHROPIC_API_KEY`: optional, AI help for the studio owner
