@@ -82,3 +82,14 @@
 .auth .auth-google { display: block; padding: .85rem 1rem; }
 .auth-note { color: var(--soft); font-size: .9rem; margin: 1.2rem 0 0; }
 .auth .error { color: #B3261E; font-size: .95rem; }
+
+.auth-legal { margin-top: 2rem; font-size: .8rem; color: var(--soft); }
+.auth-legal a { color: var(--soft); text-decoration: underline; }
+.lx-foot-links { display: flex; gap: 1.2rem; }
+.lx-foot a:hover { color: var(--ink); }
+.legal { max-width: 680px; margin: 0 auto; padding: 1rem clamp(1.25rem, 5vw, 2rem) 4rem; line-height: 1.7; }
+.legal h1 { font-size: 2rem; margin: 1rem 0 .2rem; }
+.legal h2 { font-size: 1.1rem; margin: 2rem 0 .4rem; }
+.legal-date { color: var(--soft); font-size: .9rem; margin: 0 0 1.5rem; }
+.legal ul { padding-left: 1.2rem; }
+.legal a { color: var(--plum); text-decoration: underline; }

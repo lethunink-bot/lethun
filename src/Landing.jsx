@@ -84,7 +84,7 @@ export default function Landing() {
 
       <footer className="lx-foot">
         <span>&copy; {new Date().getFullYear()} Lethun</span>
-        <a href={app}>Log in</a>
+        <span className="lx-foot-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href={app}>Log in</a></span>
       </footer>
     </div>
   );

@@ -1,7 +1,7 @@
 import { json, getUser, loadUser } from './_lib.js';
 
 // AI writing help straight from the Claude API (Anthropic).
-// The key is kept secret in the ANTHROPIC_API_KEY environment variable on Vercel.
+// The key is kept secret in the ANTHROPIC_API_KEY setting on Cloudflare.
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API = 'https://api.anthropic.com/v1/messages';
 
@@ -21,7 +21,7 @@ const TASKS = {
 async function callClaude({ system, user, maxTokens }) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
-    const err = new Error('AI is not set up yet: add your Claude API key as ANTHROPIC_API_KEY in the Vercel project settings, then redeploy.');
+    const err = new Error('AI is not set up yet: add your Claude API key as ANTHROPIC_API_KEY in the Cloudflare Worker settings.');
     err.status = 503;
     throw err;
   }

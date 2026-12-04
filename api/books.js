@@ -1,7 +1,7 @@
 import {
   json, body, getUser, readJSON, writeJSON, updateJSON, bookSummary, safeId, isConflict, list, del,
   newId, metaPath, loadMeta, canOpen, access, myBookIds, addToLibrary, removeFromLibrary,
-  loadUser, uidForEmail, cleanEmail, validEmail, emailKey,
+  loadUser, uidForEmail, cleanEmail, validEmail, emailKey, purge, bookPrefixes, logEvent,
 } from './_lib.js';
 
 // GET                    -> my library (books I own or that were shared with me)
@@ -60,6 +60,7 @@ export async function POST(request) {
     summary: bookSummary(full, user),
   }, { create: true });
   await addToLibrary(user.uid, id);
+  await logEvent('book_created', user, full.title || 'Untitled');
   return json({ book: full, etag });
 }
 
@@ -106,17 +107,11 @@ export async function DELETE(request) {
     return json({ ok: true, left: true });
   }
 
-  for (const prefix of [`books/${id}.json`, `history/${id}/`, `img/${id}/`, `presence/${id}.json`, metaPath(id)]) {
-    let cursor;
-    do {
-      const res = await list({ prefix, cursor, limit: 1000 });
-      if (res.blobs.length) await del(res.blobs.map((b) => b.url));
-      cursor = res.hasMore ? res.cursor : undefined;
-    } while (cursor);
-  }
+  await purge(bookPrefixes(id));
   for (const inv of meta.invites || []) await dropPendingInvite(inv.email, id);
   await removeFromLibrary(user.uid, id);
   for (const m of meta.members || []) await removeFromLibrary(m, id).catch(() => {});
+  await logEvent('book_deleted', user, meta.summary?.title || id);
   return json({ ok: true });
 }
 
@@ -157,6 +152,7 @@ async function shareAction(request, user, action) {
         d.books = [...new Set([...(d.books || []), id])];
       });
     }
+    await logEvent('book_shared', user, `${meta.summary?.title || id} → ${email}`);
     const fresh = await loadMeta(id);
     return json({ ok: true, result: added, sharing: sharing(fresh, user.uid) });
   }

@@ -1,8 +1,11 @@
-import { json, readJSON, writeJSON, isConflict, list, del } from './_lib.js';
+import { json, readJSON, writeJSON, isConflict, list, del, getUser, loadUser } from './_lib.js';
 
 // GET -> checks the storage can write, read, detect conflicts and delete.
 // Touches only health/ files and returns no book data.
-export async function GET() {
+export async function GET(request) {
+  const s = getUser(request);
+  const me = s && (await loadUser(s.uid));
+  if (!me?.admin) return json({ error: 'Not found' }, 404);
   const steps = {};
   const path = `health/check-${Date.now()}.json`;
   try {

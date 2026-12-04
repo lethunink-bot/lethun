@@ -2,6 +2,7 @@ import {
   json, getUser, sessionCookie, clearCookie, readCookie, sign, verify, newId,
   cleanEmail, loadUser, publicProfile,
   createUser, uidForEmail, readJSON, writeJSON, updateJSON, userPath, acceptInvites,
+  loadSettings, logEvent, emailKey, isOwner, OWNER_EMAIL,
 } from './_lib.js';
 const googleReady = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -16,8 +17,12 @@ export async function GET(request) {
   if (g === 'callback') return googleCallback(request, url);
 
   const s = getUser(request);
-  const user = s ? await loadUser(s.uid) : null;
-  return json({ user: publicProfile(user), google: googleReady() }, 200, s && !user ? { 'set-cookie': clearCookie() } : {});
+  let user = s ? await loadUser(s.uid) : null;
+  const paused = !!user?.suspended;
+  if (paused) user = null;
+  const st = await loadSettings();
+  const site = { announcement: st.announcement || '', maintenance: !!st.maintenance, signupsOpen: !!st.signupsOpen };
+  return json({ user: publicProfile(user), google: googleReady(), paused, site }, 200, s && !user ? { 'set-cookie': clearCookie() } : {});
 }
 
 // Email-and-password sign-in has been switched off: Lethun uses Google sign-in only.
@@ -100,8 +105,21 @@ async function googleCallback(request, url) {
       if (user) await writeJSON(`google/${info.sub}.json`, { uid });
     }
   }
-  if (!user) user = await createUser({ email, name: info.name || email.split('@')[0], googleSub: info.sub });
+  let isNew = false;
+  if (!user) {
+    // New accounts: allowed while sign-ups are open, or for anyone with a book invite waiting
+    const st = await loadSettings();
+    const invited = await readJSON(`invites/${emailKey(email)}.json`);
+    if (!st.signupsOpen && !invited && email !== OWNER_EMAIL) return fail('closed');
+    user = await createUser({ email, name: info.name || email.split('@')[0], googleSub: info.sub, photoUrl: info.picture });
+    isNew = true;
+  }
   if (!user) return fail('google');
+  if (user.suspended && !isOwner(user)) return fail('paused');
+  if (!user.photoUrl && info.picture) {
+    await updateJSON(userPath(user.id), null, (u) => { u.photoUrl = info.picture; }).catch(() => {});
+  }
   await acceptInvites(user);
+  await logEvent(isNew ? 'signup' : 'signin', user, email);
   return redirect('/#/', [clearState, sessionCookie(user)]);
 }

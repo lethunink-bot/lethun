@@ -31,6 +31,9 @@ export const api = {
   invite: (id, email) => request('POST', `/api/books?id=${encodeURIComponent(id)}&share=invite`, { email }),
   unshare: (id, who) => request('POST', `/api/books?id=${encodeURIComponent(id)}&share=remove`, who),
 
+  admin: (view) => request('GET', `/api/admin?view=${view}`),
+  adminDo: (action, fields = {}) => request('POST', '/api/admin', { action, ...fields }),
+
   listBooks: () => request('GET', '/api/books'),
   getBook: (id) => request('GET', `/api/books?id=${encodeURIComponent(id)}`),
   createBook: (book) => request('POST', '/api/books', { book }),

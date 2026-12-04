@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { put, get, del, list, BlobPreconditionFailedError } from './blob.js';
+import { put, get, del, list, BlobPreconditionFailedError, rawDb, readAllJSON, purge } from './blob.js';
 
 const secret = () => process.env.AUTH_SECRET || 'dev-secret';
 const COOKIE = 'qalam_session';
@@ -133,7 +133,7 @@ export async function writeJSON(pathname, data, { ifMatch, create } = {}) {
   return res.etag;
 }
 
-export { put, get, del, list, BlobPreconditionFailedError };
+export { put, get, del, list, BlobPreconditionFailedError, readAllJSON, purge };
 
 export function isConflict(err) {
   return err instanceof BlobPreconditionFailedError || /precondition/i.test(String(err && err.message));
@@ -184,6 +184,7 @@ export function publicProfile(u) {
     penName: u.penName || '',
     bio: u.bio || '',
     photo: u.photo || null,
+    photoUrl: u.photoUrl || null,
     hasPassword: !!u.passwordHash,
     google: !!u.googleSub,
     admin: !!u.admin || isOwner(u),
@@ -191,15 +192,58 @@ export function publicProfile(u) {
   };
 }
 
+/* ---------- site settings (changed in the admin area) ---------- */
+
+export const DEFAULT_SETTINGS = { signupsOpen: true, announcement: '', maintenance: false };
+
+export async function loadSettings() {
+  const r = await readJSON('config/site.json');
+  return { ...DEFAULT_SETTINGS, ...(r ? r.data : {}) };
+}
+
+/* ---------- activity log (shown in the admin area) ---------- */
+
+let eventsReady = null;
+export async function logEvent(type, actor, detail = '') {
+  try {
+    const db = await rawDb();
+    if (!eventsReady) {
+      eventsReady = db.batch([
+        db.prepare('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, type TEXT NOT NULL, uid TEXT, name TEXT, detail TEXT)'),
+        db.prepare('CREATE INDEX IF NOT EXISTS events_at ON events (at)'),
+      ]).catch((e) => { eventsReady = null; throw e; });
+    }
+    await eventsReady;
+    await db.prepare('INSERT INTO events (at, type, uid, name, detail) VALUES (?, ?, ?, ?, ?)')
+      .bind(Date.now(), type, actor?.id || actor?.uid || null, actor?.name || null, String(detail).slice(0, 300)).run();
+  } catch (err) {
+    console.error('log failed', err);
+  }
+}
+
+export async function recentEvents(limit = 200) {
+  try {
+    const db = await rawDb();
+    const { results } = await db.prepare('SELECT * FROM events ORDER BY at DESC LIMIT ?').bind(limit).all();
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+/* Every file that belongs to one book */
+export const bookPrefixes = (id) => [`books/${id}.json`, `history/${id}/`, `img/${id}/`, `presence/${id}.json`, metaPath(id)];
+
 /* Shared settings for everyone (the font list lives here) */
 export async function updateIndex(mutator) {
   return updateJSON('index.json', { books: [], fonts: [] }, mutator);
 }
 
 /* Create a new account. Fails if the email is already used. */
-export async function createUser({ email, name, passwordHash, googleSub }) {
+export async function createUser({ email, name, passwordHash, googleSub, photoUrl }) {
   const id = newId();
   const user = { id, email, name: String(name || email.split('@')[0]).slice(0, 60), createdAt: Date.now() };
+  if (photoUrl) user.photoUrl = photoUrl;
   if (passwordHash) {
     user.passwordHash = passwordHash.hash;
     user.passwordSalt = passwordHash.salt;

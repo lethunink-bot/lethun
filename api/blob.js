@@ -148,3 +148,38 @@ export async function list({ prefix = '', cursor, limit = 1000 } = {}) {
   const rows = more ? results.slice(0, size) : results;
   return { blobs: rows.map(info), hasMore: more, cursor: more ? rows[rows.length - 1].key : undefined };
 }
+
+/* Direct database access for the admin area: one query for many small files, and fast bulk deletes. */
+export async function rawDb() {
+  await setup();
+  return db;
+}
+
+/* Every stored JSON file under a prefix, read in a single query (only small one-piece files). */
+export async function readAllJSON(prefix, pattern) {
+  await setup();
+  const { results } = await db
+    .prepare('SELECT o.key AS key, o.size AS size, o.uploaded AS uploaded, c.data AS data FROM objects o JOIN chunks c ON c.key = o.key AND c.etag = o.etag AND c.n = 0 WHERE o.key >= ? AND o.key < ? AND o.pieces = 1')
+    .bind(prefix, prefix + '￿')
+    .all();
+  const out = [];
+  const dec = new TextDecoder();
+  for (const r of results) {
+    if (pattern && !pattern.test(r.key)) continue;
+    try {
+      out.push({ key: r.key, size: r.size, uploaded: r.uploaded, data: JSON.parse(dec.decode(new Uint8Array(r.data))) });
+    } catch {}
+  }
+  return out;
+}
+
+/* Remove every file whose name starts with one of the prefixes (or equals an exact name). */
+export async function purge(prefixes) {
+  await setup();
+  const statements = [];
+  for (const p of prefixes) {
+    statements.push(db.prepare('DELETE FROM chunks WHERE key >= ? AND key < ?').bind(p, p + '￿'));
+    statements.push(db.prepare('DELETE FROM objects WHERE key >= ? AND key < ?').bind(p, p + '￿'));
+  }
+  if (statements.length) await db.batch(statements);
+}

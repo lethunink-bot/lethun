@@ -10,9 +10,11 @@ import * as presence from '../api/presence.js';
 import * as profile from '../api/profile.js';
 import * as ai from '../api/ai.js';
 import * as health from '../api/health.js';
+import * as admin from '../api/admin.js';
 import { migrate } from './migrate.js';
+import { getUser, loadUser, loadSettings, updateJSON, userPath, isOwner, clearCookie } from '../api/_lib.js';
 
-const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health };
+const ROUTES = { auth, books, file, fonts, grammar, history, presence, profile, ai, health, admin };
 const SETTINGS = ['AUTH_SECRET', 'TEAM_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'CLAUDE_MODEL'];
 
 /* The key that signs sign-in sessions. If no AUTH_SECRET setting is given, Lethun makes a random
@@ -31,11 +33,40 @@ async function signingKey() {
   return key;
 }
 
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const json = (data, status = 200, extra = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra } });
+
+/* Short memory of accounts and settings, so pictures and saves don't re-read them every time */
+const cache = new Map();
+async function remembered(key, load, ms = 15000) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < ms) return hit.value;
+  const value = await load();
+  cache.set(key, { value, at: Date.now() });
+  if (cache.size > 500) cache.clear();
+  return value;
+}
+
+/* Every signed-in request: the account must still exist and not be paused,
+   and while the site is closed for maintenance only admins get in. */
+async function gate(request, ctx) {
+  const s = getUser(request);
+  if (!s) return null;
+  const u = await remembered('u:' + s.uid, () => loadUser(s.uid));
+  if (!u) return json({ error: 'Please sign in again' }, 401, { 'set-cookie': clearCookie() });
+  if (u.suspended && !isOwner(u)) return json({ error: 'Your account has been paused. Please contact Lethun.' }, 403);
+  const st = await remembered('settings', loadSettings);
+  if (st.maintenance && !u.admin) return json({ error: 'Lethun is closed for a short update. Please try again soon.' }, 503);
+  if (!u.lastSeen || Date.now() - u.lastSeen > 3600 * 1000) {
+    u.lastSeen = Date.now();
+    ctx.waitUntil(updateJSON(userPath(u.id), null, (x) => { x.lastSeen = Date.now(); }).catch(() => {}));
+  }
+  return null;
+}
+export const forget = (uid) => { cache.delete('u:' + uid); cache.delete('settings'); };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
@@ -51,6 +82,11 @@ export default {
     const handler = mod[request.method];
     if (!handler) return json({ error: 'Method not allowed' }, 405);
     try {
+      if (name !== 'auth' && name !== 'health') {
+        const stop = await gate(request, ctx);
+        if (stop) return stop;
+      }
+      if (name === 'admin') cache.clear();
       return await handler(request);
     } catch (err) {
       console.error('API error', name, err);
